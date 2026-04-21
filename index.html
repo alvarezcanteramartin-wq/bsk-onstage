@@ -604,11 +604,85 @@
     ];
 
     /* ─────────────────────────────────────────
+       PASSWORD GATE
+    ───────────────────────────────────────── */
+    const PASSWORD = 'bsk2025';
+
+    function PasswordGate({ onUnlock }) {
+      const [value, setValue] = useState('');
+      const [error, setError]   = useState(false);
+      const [shake, setShake]   = useState(false);
+
+      const attempt = () => {
+        if (value === PASSWORD) {
+          sessionStorage.setItem('bsk_auth', '1');
+          onUnlock();
+        } else {
+          setError(true);
+          setShake(true);
+          setValue('');
+          setTimeout(() => setShake(false), 500);
+        }
+      };
+
+      return (
+        <div style={{
+          position: 'absolute', inset: 0,
+          background: '#0A0A0A',
+          display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center',
+          padding: '40px 32px', gap: '0',
+        }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '48px', fontWeight: 900, color: 'white', letterSpacing: '0.06em' }}>BSK</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '13px', fontWeight: 600, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.3em', marginBottom: '48px' }}>ON STAGE</div>
+
+          <div style={{
+            width: '100%', animation: shake ? 'shakePwd 0.4s ease' : 'none',
+          }}>
+            <input
+              type="password"
+              placeholder="Contraseña"
+              value={value}
+              onChange={e => { setValue(e.target.value); setError(false); }}
+              onKeyDown={e => e.key === 'Enter' && attempt()}
+              style={{
+                width: '100%', padding: '14px 18px',
+                background: 'rgba(255,255,255,0.08)',
+                border: `1.5px solid ${error ? '#FF5A5A' : 'rgba(255,255,255,0.15)'}`,
+                borderRadius: '14px', color: 'white',
+                fontFamily: 'var(--font-body)', fontSize: '16px',
+                outline: 'none', marginBottom: '12px',
+                textAlign: 'center', letterSpacing: '0.15em',
+              }}
+              autoFocus
+            />
+            {error && <div style={{ color: '#FF5A5A', fontSize: '13px', textAlign: 'center', marginBottom: '12px' }}>Contraseña incorrecta</div>}
+            <button onClick={attempt} style={{
+              width: '100%', padding: '14px',
+              background: 'var(--purple)', color: 'white',
+              border: 'none', borderRadius: '100px',
+              fontFamily: 'var(--font-body)', fontSize: '15px', fontWeight: 700,
+              cursor: 'pointer', transition: 'opacity 0.15s',
+            }}>
+              Entrar
+            </button>
+          </div>
+
+          <div style={{ marginTop: '32px', fontSize: '11px', color: 'rgba(255,255,255,0.2)', letterSpacing: '0.08em' }}>ACCESO PRIVADO</div>
+          <style>{`@keyframes shakePwd { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 60%{transform:translateX(8px)} 80%{transform:translateX(-4px)} }`}</style>
+        </div>
+      );
+    }
+
+    /* ─────────────────────────────────────────
        NAVIGATION
     ───────────────────────────────────────── */
     function App() {
+      const [unlocked, setUnlocked] = useState(sessionStorage.getItem('bsk_auth') === '1');
       const [stack, setStack] = useState([{ screen: 'splash' }]);
       const [dir, setDir] = useState('forward');
+
+      if (!unlocked) return <PasswordGate onUnlock={() => setUnlocked(true)} />;
 
       const navigate = useCallback((screen, params = {}) => {
         setDir('forward');
